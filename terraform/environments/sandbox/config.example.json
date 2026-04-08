@@ -1,0 +1,26 @@
+{
+  "project": "npdp",
+  "env": "sandbox",
+  "region": "us-gov-west-1",
+  "application_hostname": "sandbox.npdp.cms.gov",
+  "database_secret_name": "npdp-sandbox-postgres",
+  "import_host": {
+    "instance_type": "t3.large",
+    "root_volume_size_gib": 80,
+    "associate_public_ip_address": false,
+    "key_name": "",
+    "ssh_cidr_blocks": [],
+    "docker_data_directory": "/opt/npdp/import-workspace",
+    "host_name": "npdp-sandbox-import-host"
+  },
+  "routing_notes": [
+    "/fhir*, /docs*, and /openapi.json should go to the FHIR API service.",
+    "Everything else should remain available for frontend or other services."
+  ],
+  "notes": [
+    "Concrete sandbox values stay local and should not be committed.",
+    "Compose shared modules from this repository for platform and service deployment.",
+    "Use separate service foundation and deploy roots to keep rollout changes small.",
+    "Use the import host for temporary writer and import work in sandbox."
+  ]
+}

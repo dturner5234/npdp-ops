@@ -1,0 +1,16 @@
+.terraform/
+*.tfstate
+*.tfstate.*
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+tfplan
+.terraform.lock.hcl
+environments/**
+!environments/
+!environments/sandbox/
+!environments/sandbox/README.md
+!environments/sandbox/config.example.json

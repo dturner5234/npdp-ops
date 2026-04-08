@@ -1,0 +1,18 @@
+#!/bin/bash
+set -euo pipefail
+
+yum update -y
+yum install -y docker git jq unzip awscli
+
+systemctl enable docker
+systemctl start docker
+
+usermod -a -G docker ec2-user || true
+
+mkdir -p "${docker_data_directory}"
+chown -R ec2-user:ec2-user "${docker_data_directory}"
+
+cat >/etc/profile.d/npdp-import-host.sh <<'EOF'
+export DOCKER_BUILDKIT=1
+EOF
+
