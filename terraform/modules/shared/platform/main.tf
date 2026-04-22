@@ -3,11 +3,14 @@ locals {
   ecs_cluster_name = "${local.name_prefix}-ecs"
   shared_log_group = "/aws/ecs/${local.name_prefix}"
   endpoint_sg_name = "${local.name_prefix}-vpce-sg"
+  data_bucket_name = "${local.name_prefix}-data-${data.aws_caller_identity.current.account_id}-${var.region}"
 }
 
 data "aws_vpc" "this" {
   id = var.network.vpc_id
 }
+
+data "aws_caller_identity" "current" {}
 
 resource "aws_ecs_cluster" "this" {
   name = local.ecs_cluster_name
@@ -26,6 +29,42 @@ resource "aws_cloudwatch_log_group" "shared" {
     Name    = local.shared_log_group
     service = "shared"
   })
+}
+
+resource "aws_s3_bucket" "data" {
+  bucket = local.data_bucket_name
+
+  tags = merge(var.tags, {
+    Name    = "${local.name_prefix}-data"
+    service = "shared"
+  })
+}
+
+resource "aws_s3_bucket_public_access_block" "data" {
+  bucket = aws_s3_bucket.data.id
+
+  block_public_acls       = true
+  block_public_policy     = true
+  ignore_public_acls      = true
+  restrict_public_buckets = true
+}
+
+resource "aws_s3_bucket_server_side_encryption_configuration" "data" {
+  bucket = aws_s3_bucket.data.id
+
+  rule {
+    apply_server_side_encryption_by_default {
+      sse_algorithm = "AES256"
+    }
+  }
+}
+
+resource "aws_s3_bucket_versioning" "data" {
+  bucket = aws_s3_bucket.data.id
+
+  versioning_configuration {
+    status = "Enabled"
+  }
 }
 
 resource "aws_security_group" "interface_endpoints" {

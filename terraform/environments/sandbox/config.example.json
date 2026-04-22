@@ -1,26 +1,284 @@
 {
-  "project": "npdp",
-  "env": "sandbox",
-  "region": "us-gov-west-1",
-  "application_hostname": "sandbox.npdp.cms.gov",
-  "database_secret_name": "npdp-sandbox-postgres",
-  "import_host": {
-    "instance_type": "t3.large",
-    "root_volume_size_gib": 80,
-    "associate_public_ip_address": false,
-    "key_name": "",
-    "ssh_cidr_blocks": [],
-    "docker_data_directory": "/opt/npdp/import-workspace",
-    "host_name": "npdp-sandbox-import-host"
-  },
-  "routing_notes": [
-    "/fhir*, /docs*, and /openapi.json should go to the FHIR API service.",
-    "Everything else should remain available for frontend or other services."
-  ],
-  "notes": [
-    "Concrete sandbox values stay local and should not be committed.",
-    "Compose shared modules from this repository for platform and service deployment.",
-    "Use separate service foundation and deploy roots to keep rollout changes small.",
-    "Use the import host for temporary writer and import work in sandbox."
-  ]
+    "project": "npdp",
+    "env": "sandbox",
+    "region": "us-gov-west-1",
+    "application_hostname": "sandbox.npdp.cms.gov",
+    "database_secret_name": "npdp-sandbox-postgres",
+    "import_host": {
+        "instance_type": "t3.large",
+        "root_volume_size_gib": 80,
+        "associate_public_ip_address": false,
+        "key_name": "",
+        "ssh_cidr_blocks": [],
+        "docker_data_directory": "/opt/npdp/import-workspace",
+        "host_name": "npdp-sandbox-import-host"
+    },
+    "import_services": {
+        "foundation": {
+            "writer_repository_name": "npdp-sandbox-hapi-import-writer",
+            "worker_repository_name": "npdp-sandbox-hapi-import-worker",
+            "writer_database_secret_name": "npdp-sandbox-hapi-writer-db",
+            "import_ops_secret_name": "npdp-sandbox-import-ops-db",
+            "import_ops_database_name": "import_ops",
+            "service_discovery_namespace_name": "import.sandbox.npdp.internal",
+            "writer_service_name": "hapi-writer"
+        },
+        "deploy": {
+            "images": {
+                "writer_tag": "latest",
+                "worker_tag": "latest"
+            },
+            "writer": {
+                "desired_count": 6,
+                "cpu": 4096,
+                "memory": 8192,
+                "port": 8080,
+                "java_tool_options": "-Xms512m -Xmx1536m",
+                "autoscaling": {
+                    "min_capacity": 6,
+                    "max_capacity": 12,
+                    "cpu_target": 70,
+                    "memory_target": 75
+                },
+                "cors_allowed_origins": [
+                    "https://sandbox.npdp.cms.gov"
+                ],
+                "cors_allowed_headers": [
+                    "Origin",
+                    "Accept",
+                    "Content-Type",
+                    "Authorization",
+                    "Cache-Control",
+                    "If-Match",
+                    "If-None-Match"
+                ],
+                "cors_exposed_headers": [
+                    "Location",
+                    "Content-Location",
+                    "ETag"
+                ]
+            },
+            "workers": {
+                "raw-worker-records-organization": {
+                    "desired_count": 1,
+                    "cpu": 1024,
+                    "memory": 2048,
+                    "command": [
+                        "npm",
+                        "run",
+                        "raw:worker:records:organization",
+                        "--",
+                        "--datasetKey=2026-04-15-sandbox"
+                    ],
+                    "autoscaling": {
+                        "min_capacity": 1,
+                        "max_capacity": 4,
+                        "cpu_target": 75
+                    },
+                    "environment": {
+                        "RAW_FHIR_INSERT_MAX_PASSES": "100000",
+                        "RAW_FHIR_INSERT_BATCH_SIZE": "25",
+                        "RAW_FHIR_INSERT_REQUEST_CONCURRENCY": "50"
+                    }
+                },
+                "raw-worker-records-practitioner": {
+                    "desired_count": 1,
+                    "cpu": 1024,
+                    "memory": 2048,
+                    "command": [
+                        "npm",
+                        "run",
+                        "raw:worker:records:practitioner",
+                        "--",
+                        "--datasetKey=2026-04-15-sandbox"
+                    ],
+                    "environment": {
+                        "RAW_FHIR_INSERT_MAX_PASSES": "100000",
+                        "RAW_FHIR_INSERT_BATCH_SIZE": "25",
+                        "RAW_FHIR_INSERT_REQUEST_CONCURRENCY": "50"
+                    }
+                },
+                "raw-worker-records-endpoint": {
+                    "desired_count": 1,
+                    "cpu": 1024,
+                    "memory": 2048,
+                    "command": [
+                        "npm",
+                        "run",
+                        "raw:worker:records:endpoint",
+                        "--",
+                        "--datasetKey=2026-04-15-sandbox"
+                    ],
+                    "environment": {
+                        "RAW_FHIR_INSERT_MAX_PASSES": "100000",
+                        "RAW_FHIR_INSERT_BATCH_SIZE": "25",
+                        "RAW_FHIR_INSERT_REQUEST_CONCURRENCY": "50"
+                    }
+                },
+                "raw-worker-records-location": {
+                    "desired_count": 1,
+                    "cpu": 1024,
+                    "memory": 2048,
+                    "command": [
+                        "npm",
+                        "run",
+                        "raw:worker:records:location",
+                        "--",
+                        "--datasetKey=2026-04-15-sandbox"
+                    ],
+                    "environment": {
+                        "RAW_FHIR_INSERT_MAX_PASSES": "100000",
+                        "RAW_FHIR_INSERT_BATCH_SIZE": "25",
+                        "RAW_FHIR_INSERT_REQUEST_CONCURRENCY": "50"
+                    }
+                },
+                "raw-worker-records-practitioner-role": {
+                    "desired_count": 1,
+                    "cpu": 1024,
+                    "memory": 2048,
+                    "command": [
+                        "npm",
+                        "run",
+                        "raw:worker:records:practitioner-role",
+                        "--",
+                        "--datasetKey=2026-04-15-sandbox"
+                    ],
+                    "environment": {
+                        "RAW_FHIR_INSERT_MAX_PASSES": "100000",
+                        "RAW_FHIR_INSERT_BATCH_SIZE": "25",
+                        "RAW_FHIR_INSERT_REQUEST_CONCURRENCY": "50"
+                    }
+                },
+                "raw-worker-records-organization-affiliation": {
+                    "desired_count": 1,
+                    "cpu": 1024,
+                    "memory": 2048,
+                    "command": [
+                        "npm",
+                        "run",
+                        "raw:worker:records:organization-affiliation",
+                        "--",
+                        "--datasetKey=2026-04-15-sandbox"
+                    ],
+                    "environment": {
+                        "RAW_FHIR_INSERT_MAX_PASSES": "100000",
+                        "RAW_FHIR_INSERT_BATCH_SIZE": "25",
+                        "RAW_FHIR_INSERT_REQUEST_CONCURRENCY": "50"
+                    }
+                },
+        "raw-worker-references-organization": {
+          "desired_count": 1,
+                    "cpu": 1024,
+                    "memory": 2048,
+                    "command": [
+                        "npm",
+                        "run",
+                        "raw:worker:references:organization",
+                        "--",
+                        "--datasetKey=2026-04-15-sandbox"
+                    ],
+                    "environment": {
+                        "RAW_FHIR_INSERT_MAX_PASSES": "100000",
+                        "RAW_FHIR_INSERT_BATCH_SIZE": "25",
+                        "RAW_FHIR_INSERT_REQUEST_CONCURRENCY": "50"
+                    }
+                },
+        "raw-worker-references-practitioner": {
+          "desired_count": 1,
+                    "cpu": 1024,
+                    "memory": 2048,
+                    "command": [
+                        "npm",
+                        "run",
+                        "raw:worker:references:practitioner",
+                        "--",
+                        "--datasetKey=2026-04-15-sandbox"
+                    ],
+                    "environment": {
+                        "RAW_FHIR_INSERT_MAX_PASSES": "100000",
+                        "RAW_FHIR_INSERT_BATCH_SIZE": "25",
+                        "RAW_FHIR_INSERT_REQUEST_CONCURRENCY": "50"
+                    }
+                },
+        "raw-worker-references-endpoint": {
+          "desired_count": 1,
+                    "cpu": 1024,
+                    "memory": 2048,
+                    "command": [
+                        "npm",
+                        "run",
+                        "raw:worker:references:endpoint",
+                        "--",
+                        "--datasetKey=2026-04-15-sandbox"
+                    ],
+                    "environment": {
+                        "RAW_FHIR_INSERT_MAX_PASSES": "100000",
+                        "RAW_FHIR_INSERT_BATCH_SIZE": "25",
+                        "RAW_FHIR_INSERT_REQUEST_CONCURRENCY": "50"
+                    }
+                },
+        "raw-worker-references-location": {
+          "desired_count": 1,
+                    "cpu": 1024,
+                    "memory": 2048,
+                    "command": [
+                        "npm",
+                        "run",
+                        "raw:worker:references:location",
+                        "--",
+                        "--datasetKey=2026-04-15-sandbox"
+                    ],
+                    "environment": {
+                        "RAW_FHIR_INSERT_MAX_PASSES": "100000",
+                        "RAW_FHIR_INSERT_BATCH_SIZE": "25",
+                        "RAW_FHIR_INSERT_REQUEST_CONCURRENCY": "50"
+                    }
+                },
+        "raw-worker-references-practitioner-role": {
+          "desired_count": 1,
+                    "cpu": 1024,
+                    "memory": 2048,
+                    "command": [
+                        "npm",
+                        "run",
+                        "raw:worker:references:practitioner-role",
+                        "--",
+                        "--datasetKey=2026-04-15-sandbox"
+                    ],
+                    "environment": {
+                        "RAW_FHIR_INSERT_MAX_PASSES": "100000",
+                        "RAW_FHIR_INSERT_BATCH_SIZE": "25",
+                        "RAW_FHIR_INSERT_REQUEST_CONCURRENCY": "50"
+                    }
+                },
+        "raw-worker-references-organization-affiliation": {
+          "desired_count": 1,
+                    "cpu": 1024,
+                    "memory": 2048,
+                    "command": [
+                        "npm",
+                        "run",
+                        "raw:worker:references:organization-affiliation",
+                        "--",
+                        "--datasetKey=2026-04-15-sandbox"
+                    ],
+                    "environment": {
+                        "RAW_FHIR_INSERT_MAX_PASSES": "100000",
+                        "RAW_FHIR_INSERT_BATCH_SIZE": "25",
+                        "RAW_FHIR_INSERT_REQUEST_CONCURRENCY": "50"
+                    }
+                }
+            }
+        }
+    },
+    "routing_notes": [
+        "/fhir*, /docs*, and /openapi.json should go to the FHIR API service.",
+        "Everything else should remain available for frontend or other services."
+    ],
+    "notes": [
+        "Concrete sandbox values stay local and should not be committed.",
+        "Compose shared modules from this repository for platform and service deployment.",
+        "Use separate service foundation and deploy roots to keep rollout changes small.",
+        "Use the import host for temporary writer and import work in sandbox."
+    ]
 }

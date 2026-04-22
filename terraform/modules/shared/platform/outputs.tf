@@ -13,3 +13,11 @@ output "ecs_cluster_arn" {
 output "log_group_name" {
   value = aws_cloudwatch_log_group.shared.name
 }
+
+output "data_bucket_name" {
+  value = aws_s3_bucket.data.bucket
+}
+
+output "data_bucket_arn" {
+  value = aws_s3_bucket.data.arn
+}
